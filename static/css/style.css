@@ -20,8 +20,13 @@ body {
   color: var(--teks-utama);
 }
 
+body.sedang-kamera {
+  overflow: hidden;
+}
+
 .halaman {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   justify-content: center;
   width: 100%;
@@ -31,6 +36,7 @@ body {
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--hijau-muda);
   position: relative;
   display: flex;
@@ -47,6 +53,7 @@ body {
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--hijau-muda);
   padding: 40px 26px 34px;
   display: flex;
@@ -96,6 +103,8 @@ body {
 .img-splash {
   width: 225px;
   max-width: 100%;
+  max-height: 34vh;
+  max-height: 34dvh;
   height: auto;
   object-fit: contain;
   border-radius: 14px;
@@ -417,7 +426,29 @@ button:disabled {
   gap: 10px;
   justify-content: center;
   margin-top: 18px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.baris-tombol-scan > .tombol-hijau,
+.baris-tombol-scan > .tombol-putih {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 50px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.baris-tombol-scan > .tombol-hijau {
+  border: 1.5px solid transparent;
+}
+
+@media (max-width: 360px) {
+  .baris-tombol-scan > .tombol-hijau,
+  .baris-tombol-scan > .tombol-putih {
+    font-size: 0.8rem;
+    gap: 6px;
+  }
 }
 
 .kotak-preview {
@@ -437,6 +468,7 @@ button:disabled {
   position: relative;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   background: #0a0c0b;
   overflow: hidden;
 }
@@ -444,6 +476,7 @@ button:disabled {
 #videoKamera {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   object-fit: cover;
   display: block;
 }
@@ -509,7 +542,31 @@ button:disabled {
   width: 0%;
   background: #7ddc82;
   border-radius: 999px;
-  transition: width 0.4s linear;
+  transition: width 0.25s linear;
+}
+
+.toast-kamera {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: 88%;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.toast-kamera.tampil {
+  opacity: 1;
 }
 
 .overlay-atas-kamera {
@@ -655,6 +712,7 @@ button:disabled {
   border-radius: 26px 26px 0 0;
   padding: 20px 16px 24px;
   max-height: 86vh;
+  max-height: 86dvh;
   overflow-y: auto;
 }
 
@@ -717,6 +775,7 @@ button:disabled {
   padding: 16px 16px 24px;
   z-index: 22;
   max-height: 76vh;
+  max-height: 76dvh;
   overflow-y: auto;
 }
 
@@ -1309,6 +1368,7 @@ button:disabled {
     width: 100%;
     border-radius: 0;
     min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
   }
 
@@ -1355,7 +1415,9 @@ button:disabled {
   .area-kamera,
   #videoKamera {
     min-height: 100vh;
+    min-height: 100dvh;
     height: 100vh;
+    height: 100dvh;
     border-radius: 0;
   }
 
@@ -1395,6 +1457,30 @@ button:disabled {
   .kartu-ringkasan,
   .kotak-filter-tanggal,
   .list-riwayat-scan {
+    max-width: 720px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .header-atas {
+    padding: 16px 36px 8px;
+  }
+
+  #hal-deteksi .banner-selamat-datang {
+    max-width: 600px;
+    width: 100%;
+    margin: 8px auto 0;
+  }
+
+  #hal-info .kepala-halaman {
+    max-width: 920px;
+    width: 100%;
+    margin: 6px auto 0;
+  }
+
+  #hal-riwayat .kepala-halaman,
+  #hal-riwayat .subjudul-bagian {
     max-width: 720px;
     width: 100%;
     margin-left: auto;

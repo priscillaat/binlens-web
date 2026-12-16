@@ -169,7 +169,7 @@
           </div>
 
           <div id="indikatorAuto" class="indikator-auto" style="display: none;">
-            <span id="teksAuto">Arahkan ke objek, tahan 5 detik untuk scan otomatis</span>
+            <span id="teksAuto">Arahkan ke objek, tahan 3 detik untuk scan otomatis</span>
             <div class="bar-auto"><i id="barAuto"></i></div>
           </div>
 
@@ -192,6 +192,7 @@
                 <span>Kamera HD</span>
               </span>
             </button>
+            <input type="file" id="inputKameraBawaan" accept="image/*" capture="environment" hidden />
           </div>
 
           <div id="modalPanduanSampah" class="backdrop-sheet" style="display: none;">
@@ -220,9 +221,9 @@
                   <img src="static/assets/tong-merah.png" alt="Merah - Berbahaya (B3)" />
                   <div>
                     <strong>Merah — Berbahaya (B3)</strong>
-                    <p>Baterai bekas (AA, AAA, kancing, 9V, gawai), limbah B3, dan kaca pecah/tajam yang dibungkus rapat.</p>
-                  </div>
+                    <p>Baterai rumah tangga bekas dan limbah berbahaya (B3) yang harus dipisahkan dari sampah biasa.</p>
                 </div>
+              </div>
                 <div class="item-tong">
                   <img src="static/assets/tong-biru.png" alt="Biru - Daur Ulang" />
                   <div>
@@ -387,7 +388,7 @@
             <img src="static/assets/tong-hijau.png" alt="Hijau - Organik" />
             <div>
               <strong>Hijau — Organik</strong>
-              <p>Sisa makanan, kulit buah, daun, dan bahan organik lainnya.</p>
+              <p>Sisa makanan, kulit buah, daun, dan bahan organik yang bisa dikomposkan.</p>
             </div>
           </div>
           <div class="item-tong">
@@ -401,14 +402,14 @@
             <img src="static/assets/tong-merah.png" alt="Merah - Berbahaya (B3)" />
             <div>
               <strong>Merah — Berbahaya (B3)</strong>
-              <p>Baterai bekas (AA, AAA, kancing, 9V, gawai), limbah B3, dan kaca pecah/tajam yang dibungkus rapat.</p>
+              <p>Baterai rumah tangga bekas dan limbah berbahaya (B3) yang harus dipisahkan dari sampah biasa.</p>
             </div>
           </div>
           <div class="item-tong">
             <img src="static/assets/tong-biru.png" alt="Biru - Daur Ulang" />
             <div>
               <strong>Biru — Daur Ulang</strong>
-              <p>Kertas (HVS, koran, buku) dan kardus kering tanpa lapisan plastik/aluminium atau minyak.</p>
+              <p>Kertas kering (HVS, koran, buku) dan kardus tanpa lapisan plastik/aluminium atau minyak.</p>
             </div>
           </div>
           <div class="item-tong">
@@ -422,12 +423,14 @@
 
         <div class="info-model-box">
           <h4>Tentang Model AI</h4>
-          <p>Arsitektur: ConvNeXt-Small (CNN, ONNX INT8)</p>
-          <p>Cakupan: 10 jenis material sampah + penyaringan objek bukan sampah</p>
-          <p>Privasi: Foto hanya diproses sementara untuk deteksi dan tidak disimpan di server</p>
+          <p><strong>Arsitektur:</strong> ConvNeXt-Small (CNN, ONNX INT8)</p>
+          <p><strong>Akurasi Pengujian:</strong> 86,84% (11 kelas) · 92,37% (pemetaan 5 warna tempat sampah) pada 904 data uji internal</p>
+          <p><strong>Material Terdeteksi (10 jenis):</strong> Sampah Organik, Plastik Daur Ulang, Logam, Kaca, Kardus, Kertas, Baterai, Sampah Residu, Plastik Residu, dan Tisu Bekas.</p>
+          <p><strong>Penyaringan Ganda:</strong> Mendeteksi tangan/latar kosong (bukan sampah) serta menyaring gambar buram atau meragukan agar tidak salah tebak.</p>
+          <p><strong>Privasi:</strong> Foto hanya diproses sementara di server untuk deteksi. Riwayat scan tersimpan secara lokal di browser perangkat Anda dan terhapus otomatis saat keluar dari Mode Tamu.</p>
 
-          <h4 style="margin-top: 10px;">Batasan Sistem</h4>
-          <p>Belum mendukung kategori tekstil/pakaian, sepatu, limbah medis, maupun limbah elektronik berukuran besar. Pastikan pencahayaan cukup dan objek mengisi bingkai pindai.</p>
+          <h4 style="margin-top: 12px;">Batasan Sistem</h4>
+          <p>Belum mendukung pakaian/tekstil, sepatu, limbah medis, dan elektronik berukuran besar. Pastikan pencahayaan cukup serta objek mengisi bingkai pindai.</p>
         </div>
       </section>
 

@@ -144,6 +144,7 @@ const btnInfoKamera = document.getElementById("btnInfoKamera");
 const inputGaleriKamera = document.getElementById("inputGaleriKamera");
 const btnShutter = document.getElementById("btnShutter");
 const btnToggleHD = document.getElementById("btnToggleHD");
+const inputKameraBawaan = document.getElementById("inputKameraBawaan");
 const teksModeHD = document.getElementById("teksModeHD");
 
 const modalPanduanSampah = document.getElementById("modalPanduanSampah");
@@ -223,6 +224,8 @@ let streamKamera = null;
 let arahKamera = "environment";
 let pakaiHD = true;
 let nyalaFlash = false;
+let idKameraTorch = null;
+let menungguKameraBawaan = false;
 
 function tampilPesanAuth(el, teks, sukses = false) {
   if (!el) return;
@@ -520,6 +523,7 @@ function bukaHalaman(idHal) {
   semuaItemNav.forEach((btn) => btn.classList.toggle("aktif", btn.dataset.hal === idHal));
 
   const sedangKamera = idHal === "hal-kamera";
+  document.body.classList.toggle("sedang-kamera", sedangKamera);
   if (headerAtas) headerAtas.style.display = sedangKamera ? "none" : "flex";
   if (btnKembaliHeader) {
     btnKembaliHeader.style.visibility = idHal === "hal-deteksi" ? "hidden" : "visible";
@@ -586,6 +590,31 @@ function siapkanGambarUpload(file, maxSide = 640, quality = 0.88) {
   });
 }
 
+function buatPreviewJelas(file, maks = 1280, quality = 0.92) {
+  return new Promise((resolve) => {
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const rasio = Math.min(1, maks / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * rasio));
+        c.height = Math.max(1, Math.round(img.height * rasio));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", quality));
+      } catch {
+        resolve("");
+      }
+      URL.revokeObjectURL(objUrl);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve("");
+    };
+    img.src = objUrl;
+  });
+}
+
 inputGaleriHome?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -628,6 +657,7 @@ btnTutupPanduan?.addEventListener("click", () => {
 
 btnGantiKamera?.addEventListener("click", async () => {
   arahKamera = arahKamera === "environment" ? "user" : "environment";
+  idKameraTorch = null;
   const labelKamera = btnGantiKamera.querySelector("span");
   if (labelKamera) {
     labelKamera.textContent = arahKamera === "environment" ? "Putar" : "Depan";
@@ -639,38 +669,134 @@ btnGantiKamera?.addEventListener("click", async () => {
   }
 });
 
-btnToggleHD?.addEventListener("click", async () => {
-  pakaiHD = !pakaiHD;
-  btnToggleHD.classList.toggle("hd-aktif", pakaiHD);
-  const labelHD = teksModeHD?.querySelector("span");
-  if (labelHD) {
-    labelHD.textContent = pakaiHD ? "Kamera HD" : "Kamera SD";
+function pulihkanSetelahKameraBawaanBatal() {
+  if (!menungguKameraBawaan) return;
+  menungguKameraBawaan = false;
+  const diHalamanKamera = document.getElementById("hal-kamera")?.classList.contains("aktif");
+  if (diHalamanKamera && panelHasil.style.display !== "block") {
+    nyalakanKamera();
   }
+}
 
-  if (streamKamera) {
-    await nyalakanKamera();
-  }
+btnToggleHD?.addEventListener("click", () => {
+  if (!inputKameraBawaan) return;
+  menungguKameraBawaan = true;
+  matikanKamera();
+  inputKameraBawaan.click();
 });
 
-btnFlashKamera?.addEventListener("click", async () => {
-  nyalaFlash = !nyalaFlash;
-  const labelFlash = btnFlashKamera.querySelector("span");
-  if (labelFlash) {
-    labelFlash.textContent = nyalaFlash ? "Flash ON" : "Flash";
+inputKameraBawaan?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = "";
+  if (!file) {
+    pulihkanSetelahKameraBawaanBatal();
+    return;
   }
-  btnFlashKamera.classList.toggle("aktif-kontrol", nyalaFlash);
+  menungguKameraBawaan = false;
+  const { blob, previewUrl } = await siapkanGambarUpload(file);
+  const previewJelas = await buatPreviewJelas(file);
+  await kirimPrediksi(blob, previewJelas || previewUrl);
+});
 
-  if (!streamKamera) return;
-  const track = streamKamera.getVideoTracks()[0];
-  const caps = track?.getCapabilities ? track.getCapabilities() : {};
-  if (caps.torch) {
-    try {
-      await track.applyConstraints({ advanced: [{ torch: nyalaFlash }] });
-    } catch {
-      nyalaFlash = false;
-      if (labelFlash) labelFlash.textContent = "Flash";
-      btnFlashKamera.classList.remove("aktif-kontrol");
+inputKameraBawaan?.addEventListener("cancel", pulihkanSetelahKameraBawaanBatal);
+window.addEventListener("focus", () => setTimeout(pulihkanSetelahKameraBawaanBatal, 1500));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") setTimeout(pulihkanSetelahKameraBawaanBatal, 1500);
+});
+
+let timerToastKamera = null;
+
+function tampilToastKamera(teks) {
+  let el = document.getElementById("toastKamera");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toastKamera";
+    el.className = "toast-kamera";
+    areaKamera?.appendChild(el);
+  }
+  el.textContent = teks;
+  el.classList.add("tampil");
+  clearTimeout(timerToastKamera);
+  timerToastKamera = setTimeout(() => el.classList.remove("tampil"), 3500);
+}
+
+function adaTorch(track) {
+  try {
+    const caps = track?.getCapabilities ? track.getCapabilities() : {};
+    return !!caps.torch;
+  } catch {
+    return false;
+  }
+}
+
+async function terapkanTorch(track, hidup) {
+  try {
+    await track.applyConstraints({ advanced: [{ torch: hidup }] });
+    const settings = track.getSettings ? track.getSettings() : {};
+    if (typeof settings.torch === "boolean" && settings.torch !== hidup) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Banyak HP Android punya beberapa lensa belakang; hanya sebagian yang punya senter.
+async function cobaLensaBelakangDenganTorch() {
+  try {
+    const semua = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+    let kandidat = semua.filter((d) => /back|rear|belakang|environment/i.test(d.label));
+    if (kandidat.length === 0) kandidat = semua.filter((d) => !/front|user|depan/i.test(d.label));
+    for (const d of kandidat.slice(0, 4)) {
+      idKameraTorch = d.deviceId;
+      const nyala = await nyalakanKamera(true);
+      if (nyala && adaTorch(streamKamera.getVideoTracks()[0])) return true;
     }
+  } catch {}
+  idKameraTorch = null;
+  await nyalakanKamera(true);
+  return false;
+}
+
+function aturTampilanFlash(hidup) {
+  nyalaFlash = hidup;
+  const labelFlash = btnFlashKamera.querySelector("span");
+  if (labelFlash) labelFlash.textContent = hidup ? "Flash ON" : "Flash";
+  btnFlashKamera.classList.toggle("aktif-kontrol", hidup);
+}
+
+btnFlashKamera?.addEventListener("click", async () => {
+  if (!streamKamera) return;
+  const targetHidup = !nyalaFlash;
+
+  if (!targetHidup) {
+    const trackAktif = streamKamera.getVideoTracks()[0];
+    if (trackAktif) await terapkanTorch(trackAktif, false);
+    aturTampilanFlash(false);
+    return;
+  }
+
+  if (arahKamera === "user") {
+    tampilToastKamera("Flash hanya tersedia di kamera belakang.");
+    return;
+  }
+
+  let berhasil = false;
+  let track = streamKamera.getVideoTracks()[0];
+  if (adaTorch(track)) {
+    berhasil = await terapkanTorch(track, true);
+  } else {
+    const ketemu = await cobaLensaBelakangDenganTorch();
+    if (ketemu && streamKamera) {
+      track = streamKamera.getVideoTracks()[0];
+      berhasil = await terapkanTorch(track, true);
+    }
+  }
+
+  if (berhasil) {
+    aturTampilanFlash(true);
+  } else {
+    aturTampilanFlash(false);
+    tampilToastKamera("Flash tidak didukung browser ini. Pakai tombol Kamera HD untuk flash kamera bawaan HP.");
   }
 });
 
@@ -683,12 +809,12 @@ inputGaleriKamera?.addEventListener("change", async (e) => {
   await kirimPrediksi(blob, previewUrl);
 });
 
-async function nyalakanKamera() {
+async function nyalakanKamera(senyap = false) {
   matikanKamera();
   try {
     streamKamera = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: { ideal: arahKamera },
+        ...(idKameraTorch ? { deviceId: { exact: idKameraTorch } } : { facingMode: { ideal: arahKamera } }),
         width: pakaiHD ? { ideal: 1920 } : { ideal: 640 },
         height: pakaiHD ? { ideal: 1080 } : { ideal: 480 }
       },
@@ -705,8 +831,10 @@ async function nyalakanKamera() {
     }
 
     mulaiAutoScan();
+    return true;
   } catch {
-    tampilPanelHasil("error", "Izin kamera ditolak atau kamera tidak tersedia.");
+    if (!senyap) tampilPanelHasil("error", "Izin kamera ditolak atau kamera tidak tersedia.");
+    return false;
   }
 }
 
@@ -777,25 +905,31 @@ function jepretFoto() {
   const ctx = canvasFoto.getContext("2d");
   ctx.drawImage(videoKamera, sx, sy, sw, sh, 0, 0, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE);
 
-  const dataUrl = canvasFoto.toDataURL("image/jpeg", 0.85);
+  const skalaJelas = Math.min(1, 1280 / Math.max(sw, sh));
+  const kanvasJelas = document.createElement("canvas");
+  kanvasJelas.width = Math.max(1, Math.round(sw * skalaJelas));
+  kanvasJelas.height = Math.max(1, Math.round(sh * skalaJelas));
+  kanvasJelas.getContext("2d").drawImage(videoKamera, sx, sy, sw, sh, 0, 0, kanvasJelas.width, kanvasJelas.height);
+  const dataUrlJelas = kanvasJelas.toDataURL("image/jpeg", 0.92);
   canvasFoto.toBlob(async (blob) => {
     if (!blob) return;
     matikanKamera();
-    await kirimPrediksi(blob, dataUrl);
+    await kirimPrediksi(blob, dataUrlJelas);
   }, "image/jpeg", 0.85);
 }
 
 btnShutter?.addEventListener("click", jepretFoto);
 
-const DURASI_AUTO_MS = 5000;
-const AMBANG_GERAK = 12;
-const TEKS_AWAL_AUTO = "Arahkan ke objek, tahan 5 detik untuk scan otomatis";
+const DURASI_AUTO_MS = 3000;
+const AMBANG_GERAK = 20;
+const TEKS_AWAL_AUTO = "Arahkan ke objek, tahan 3 detik untuk scan otomatis";
 const canvasSampel = document.createElement("canvas");
 canvasSampel.width = 32;
 canvasSampel.height = 24;
 let timerAuto = null;
 let framePrev = null;
 let mulaiStabil = 0;
+let gerakBeruntun = 0;
 
 function aturIndikatorAuto(teks, persen) {
   if (teksAuto) teksAuto.textContent = teks;
@@ -804,6 +938,7 @@ function aturIndikatorAuto(teks, persen) {
 
 function resetAuto(teks = TEKS_AWAL_AUTO) {
   mulaiStabil = 0;
+  gerakBeruntun = 0;
   aturIndikatorAuto(teks, 0);
 }
 
@@ -859,9 +994,13 @@ function cekAutoScan() {
   framePrev = f.data;
 
   if (selisih > AMBANG_GERAK) {
-    resetAuto("Tahan kamera agar tetap stabil pada objek");
+    gerakBeruntun++;
+    if (gerakBeruntun >= 2) {
+      resetAuto("Tahan kamera agar tetap stabil pada objek");
+    }
     return;
   }
+  gerakBeruntun = 0;
 
   if (!mulaiStabil) mulaiStabil = Date.now();
   const lewat = Date.now() - mulaiStabil;
@@ -878,7 +1017,7 @@ function mulaiAutoScan() {
   framePrev = null;
   resetAuto();
   if (indikatorAuto) indikatorAuto.style.display = "block";
-  timerAuto = setInterval(cekAutoScan, 400);
+  timerAuto = setInterval(cekAutoScan, 250);
 }
 
 function hentikanAutoScan() {
